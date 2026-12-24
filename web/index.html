@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>旅行规划助手 · 工具与执行</title>
+<style>
+:root{
+  --bg:#f4f6fb; --card:#ffffff; --ink:#162033; --muted:#64748b;
+  --line:#e2e8f0; --accent:#2563eb; --accent-soft:#eff6ff;
+  --ok:#0f766e; --ok-soft:#ecfdf5; --warn:#b45309; --warn-soft:#fffbeb;
+  --err:#b91c1c; --err-soft:#fef2f2; --code:#f8fafc;
+  --shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.05);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+header{background:linear-gradient(120deg,#1d4ed8 0%,#3b82f6 55%,#6366f1 100%);color:#fff;padding:22px 28px}
+.hero{max-width:1440px;margin:0 auto;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+.hero h1{margin:0;font-size:22px;letter-spacing:.2px}
+.hero p{margin:4px 0 0;opacity:.9;font-size:13px}
+.hero-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28)}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:7px 13px;transition:.15s}
+button:hover{border-color:#cbd5e1;background:#f8fafc}
+button:disabled{opacity:.55;cursor:not-allowed}
+button.primary{background:#fff;color:#1d4ed8;border-color:#fff;font-weight:600}
+button.primary:hover{background:#eff6ff}
+button.blue{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+button.blue:hover{background:#1d4ed8}
+button.sm{padding:4px 9px;font-size:12px}
+main{max-width:1440px;margin:0 auto;padding:18px 28px 40px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);margin-bottom:16px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.panel-head h2{margin:0;font-size:15px;font-weight:650}
+.panel-head .hint{font-size:12px;color:var(--muted)}
+.panel-body{padding:14px 16px}
+.controls{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:end}
+.caps{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.cap{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;user-select:none}
+.cap input{accent-color:var(--accent);width:15px;height:15px}
+select,input[type=text],textarea{font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+select:focus,input:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+.task-row{display:flex;gap:8px;margin-top:12px}
+.task-row input{flex:1}
+.grid{display:grid;grid-template-columns:minmax(320px,400px) 1fr;gap:16px;align-items:start}
+textarea{width:100%;resize:vertical;min-height:112px;font:12.5px/1.55 ui-monospace,SFMono-Regular,Consolas,"Microsoft YaHei",monospace}
+.doc-block + .doc-block{margin-top:12px}
+.doc-label{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;color:#334155;margin-bottom:5px}
+.doc-label code{font-weight:500;color:var(--muted)}
+.version{font:11.5px ui-monospace,Consolas,monospace;color:var(--accent);background:var(--accent-soft);padding:2px 7px;border-radius:5px}
+.row-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.statusbar{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:12.5px;color:var(--muted);padding:10px 16px;border-bottom:1px solid var(--line);background:#fbfcfe}
+.statusbar b{color:var(--ink);font-weight:600}
+.tabs{display:flex;gap:4px;padding:8px 12px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{border:none;background:none;border-bottom:2px solid transparent;border-radius:0;padding:8px 14px;color:var(--muted);font-weight:550}
+.tab:hover{color:var(--ink);background:transparent}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-content{padding:18px 20px;min-height:260px}
+.empty{text-align:center;color:var(--muted);padding:46px 12px}
+.empty .icon{font-size:32px;opacity:.5}
+.markdown h1,.markdown h2,.markdown h3{margin:16px 0 8px;line-height:1.35}
+.markdown h1{font-size:19px}.markdown h2{font-size:16px;border-bottom:1px solid var(--line);padding-bottom:5px}.markdown h3{font-size:14px}
+.markdown p{margin:8px 0}.markdown ul,.markdown ol{padding-left:22px;margin:8px 0}
+.markdown li{margin:3px 0}.markdown blockquote{margin:10px 0;padding:8px 12px;border-left:3px solid var(--accent);background:var(--accent-soft);color:#334155;border-radius:0 6px 6px 0}
+.markdown code{background:var(--code);padding:1px 5px;border-radius:4px;font:12px ui-monospace,Consolas,monospace}
+.markdown table{border-collapse:collapse;margin:10px 0;width:100%}
+.markdown th,.markdown td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+.markdown th{background:#f8fafc}
+.round{border:1px solid var(--line);border-radius:10px;margin-bottom:12px;overflow:hidden}
+.round-head{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#f8fafc;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}
+.round-head b{color:var(--ink)}
+.call{padding:10px 12px;border-top:1px dashed var(--line)}
+.call:first-child{border-top:none}
+.call-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px}
+.call-name{font-weight:650;color:var(--accent);font-family:ui-monospace,Consolas,monospace}
+.call-id{font:11px ui-monospace,Consolas,monospace;color:var(--muted)}
+.pill{font-size:11px;padding:1px 7px;border-radius:999px;font-weight:600}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.err{background:var(--err-soft);color:var(--err)}
+.pill.stage{background:#f1f5f9;color:#475569}
+pre{margin:7px 0 0;background:var(--code);border:1px solid #edf2f7;border-radius:7px;padding:8px 10px;overflow:auto;font:11.5px/1.5 ui-monospace,Consolas,"Microsoft YaHei",monospace;white-space:pre-wrap;word-break:break-word;max-height:240px}
+.answer-round{padding:10px 12px;font-size:13px}
+.exp-card{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.exp-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.exp-head h3{margin:0;font-size:14px}
+.exp-head p{margin:3px 0 0;font-size:12px;color:var(--muted)}
+table.matrix{width:100%;border-collapse:collapse;margin-top:10px;font-size:12.5px}
+table.matrix th,table.matrix td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+table.matrix th{background:#f8fafc;font-weight:600}
+.conclusion{margin-top:10px;padding:9px 12px;background:var(--ok-soft);border:1px solid #a7f3d0;color:#065f46;border-radius:8px;font-size:12.5px}
+.step-list{margin-top:10px;display:grid;gap:8px}
+.step{border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+.step-title{font-weight:600;font-size:12.5px;display:flex;gap:8px;align-items:center}
+.step-no{background:var(--accent-soft);color:var(--accent);border-radius:5px;padding:1px 6px;font-size:11px}
+.source-item{padding:9px 0;border-bottom:1px solid var(--line)}
+.source-item a{color:var(--accent);text-decoration:none;font-weight:600}
+.source-item a:hover{text-decoration:underline}
+.source-item p{margin:3px 0 0;font-size:12px;color:var(--muted)}
+.runs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.toast{position:fixed;right:22px;bottom:22px;background:#162033;color:#fff;padding:10px 16px;border-radius:9px;box-shadow:0 10px 30px rgba(0,0,0,.2);font-size:13px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:99}
+.toast.show{opacity:1;transform:none}
+.toast.err{background:var(--err)}
+.note{font-size:12px;color:var(--muted);background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:8px 11px;margin-bottom:12px}
+@media(max-width:980px){.grid{grid-template-columns:1fr}.controls{grid-template-columns:1fr}main{padding:14px}header{padding:18px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hero">
+    <div>
+      <h1>旅行规划助手 · 工具与执行</h1>
+      <p>《How Agentic》第 2 章实现 · 工具登记表 / 版本校验 / MCP / Skill / 按需发现</p>
+    </div>
+    <div class="hero-actions">
+      <span class="badge" id="configBadge">正在检查配置…</span>
+      <button class="primary" id="btnDemo">演示运行（真实工具链）</button>
+      <button class="blue" id="btnRun">开始规划</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <div class="panel-head">
+      <h2>运行配置</h2>
+      <span class="hint">演示模式使用本地脚本模型驱动真实工具链，非真实大模型 · 不编造来源与路线</span>
+    </div>
+    <div class="panel-body">
+      <div class="controls">
+        <div class="caps">
+          <label class="cap"><input type="checkbox" id="capMcp" checked> MCP 资料服务（stdio）</label>
+          <label class="cap"><input type="checkbox" id="capSkill" checked> Skill 按需加载</label>
+          <label class="cap"><input type="checkbox" id="capDiscovery"> 工具按需发现</label>
+          <label class="cap"><input type="checkbox" id="capMaps"> 高德 MCP 地图</label>
+          <label class="cap">故障注入
+            <select id="fault">
+              <option value="">无</option>
+              <option value="drop_response_after_write">写入后响应丢失</option>
+              <option value="fail_before_write">写入前服务中断</option>
+            </select>
+          </label>
+        </div>
+        <label class="cap">历史运行
+          <select id="runSelect"><option value="">最新</option></select>
+        </label>
+      </div>
+      <div class="task-row">
+        <input type="text" id="taskInput" placeholder="输入旅行规划任务，或留空使用默认杭州两日游任务">
+        <button id="btnResetTask">恢复默认任务</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <div>
+      <section class="panel">
+        <div class="panel-head"><h2>本地资料</h2><span class="hint">模型按需读取 · 路径白名单</span></div>
+        <div class="panel-body">
+          <div class="doc-block">
+            <div class="doc-label"><span>A.md · 旅行偏好</span><code>documents/A.md</code></div>
+            <textarea id="docA"></textarea>
+          </div>
+          <div class="doc-block">
+            <div class="doc-label"><span>B.md · 行程约束</span><code>documents/B.md</code></div>
+            <textarea id="docB"></textarea>
+          </div>
+          <div class="row-actions"><button class="sm" id="btnSaveDocs">保存资料到 documents/</button></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>行程文件</h2>
+          <span class="version" id="planVersion">missing</span>
+        </div>
+        <div class="panel-body">
+          <div class="note">内容版本为正文 SHA-256 哈希。手工修改文件后，用旧版本保存会被拒绝（version_conflict），须重新读取再合并。</div>
+          <textarea id="planText" style="min-height:180px" placeholder="运行后这里显示 itinerary.md 的实际内容"></textarea>
+          <div class="row-actions">
+            <button class="sm blue" id="btnSavePlan">保存行程修改</button>
+            <button class="sm" id="btnExternalEdit">模拟外部修改（触发版本冲突）</button>
+            <button class="sm" id="btnReloadPlan">重新读取</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>工具登记表</h2><span class="hint">说明 · 参数规则 · 执行函数</span></div>
+        <div class="panel-body" id="toolCatalog"></div>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel">
+        <div class="statusbar">
+          <span>状态：<b id="stStatus">待运行</b></span>
+          <span>模型调用：<b id="stRounds">-</b></span>
+          <span>工具调用：<b id="stTools">-</b></span>
+          <span>工具上限：<b id="stBudget">-</b></span>
+          <span>输出目录：<b id="stRun">-</b></span>
+        </div>
+        <div class="tabs">
+          <button class="tab active" data-tab="answer">行程方案</button>
+          <button class="tab" data-tab="trace">执行轨迹 <span id="traceCount">0</span></button>
+          <button class="tab" data-tab="experiments">对照实验</button>
+          <button class="tab" data-tab="sources">来源链接 <span id="sourceCount">0</span></button>
+          <button class="tab" data-tab="skill">Skill 指导</button>
+        </div>
+        <div class="tab-content">
+          <div id="tab-answer">
+            <div class="empty" id="answerEmpty"><div class="icon">🗺️</div><h3>还没有生成行程</h3><p>点击「演示运行」观察真实工具链，或配置 .env 后点击「开始规划」。</p></div>
+            <div class="markdown" id="answerBody" style="display:none"></div>
+          </div>
+          <div id="tab-trace" style="display:none"></div>
+          <div id="tab-experiments" style="display:none">
+            <div class="note">以下实验在独立临时目录中真实调用 ToolRegistry 与 PlanStore，不改动当前行程文件。</div>
+            <div class="exp-card">
+              <div class="exp-head"><div><h3>实验 2-1 · 参数检查与版本冲突</h3><p>格式错误正文、越界路径、旧版本写入为何被拒绝；重新读取合并后是否保留用户新增要求</p></div><button class="sm blue" data-exp="2-1">运行实验</button></div>
+              <div id="exp21"></div>
+            </div>
+            <div class="exp-card">
+              <div class="exp-head"><div><h3>实验 2-2 · 未知结果与回读恢复</h3><p>同样的失败反馈下，对比「原参数重试」与「先回读」，并验证幂等键</p></div><button class="sm blue" data-exp="2-2">运行实验</button></div>
+              <div id="exp22"></div>
+            </div>
+            <div class="exp-card">
+              <div class="exp-head"><div><h3>实验 2-5 · 按需发现旅行工具</h3><p>初始定义缩短了多少，是否找齐所需工具，额外发现步骤带来多少开销</p></div><button class="sm blue" data-exp="2-5">运行实验</button></div>
+              <div id="exp25"></div>
+            </div>
+          </div>
+          <div id="tab-sources" style="display:none"></div>
+          <div id="tab-skill" style="display:none"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let DEFAULT_TASK = "", RUNS = [], CURRENT_RUN = "", CURRENT_PLAN_VERSION = "missing";
+let LAST_TRACE = [], LAST_SOURCES = [];
+let LIMITS = {max_model_calls: 40, max_tool_calls: 64, max_searches: 4};
+
+function toast(msg, isErr=false){
+  const el = $("toast"); el.textContent = msg; el.className = "toast show" + (isErr ? " err" : "");
+  clearTimeout(el._t); el._t = setTimeout(() => el.className = "toast", 3200);
+}
+async function api(path, options={}){
+  const res = await fetch(path, options);
+  const data = await res.json();
+  if(!res.ok || data.ok === false) throw new Error(data.error || "请求失败");
+  return data;
+}
+function post(path, payload){
+  return api(path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)});
+}
+function esc(s){
+  return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function md(text){
+  const lines = esc(text).split("\n");
+  let html = "", inList = false;
+  const inline = s => s.replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>");
+  for(const line of lines){
+    const l = line.trim();
+    if(/^[-*] /.test(l)){
+      if(!inList){html += "<ul>"; inList = true;}
+      html += "<li>" + inline(l.slice(2)) + "</li>"; continue;
+    }
+    if(inList){html += "</ul>"; inList = false;}
+    if(!l){continue;}
+    if(/^### /.test(l)) html += "<h3>" + inline(l.slice(4)) + "</h3>";
+    else if(/^## /.test(l)) html += "<h2>" + inline(l.slice(3)) + "</h2>";
+    else if(/^# /.test(l)) html += "<h1>" + inline(l.slice(2)) + "</h1>";
+    else if(/^&gt; /.test(l)) html += "<blockquote>" + inline(l.slice(5)) + "</blockquote>";
+    else if(/^\|/.test(l) && /\|$/.test(l)){
+      const cells = l.slice(1,-1).split("|").map(c=>c.trim());
+      if(cells.every(c=>/^:?-+:?$/.test(c))) continue;
+      html += "<table><tr>" + cells.map(c=>"<td>"+inline(c)+"</td>").join("") + "</tr></table>";
+    } else html += "<p>" + inline(l) + "</p>";
+  }
+  if(inList) html += "</ul>";
+  // 合并相邻的表格行
+  html = html.replace(/<\/table><table>/g, "");
+  return html;
+}
+function switchTab(name){
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active", b.dataset.tab===name));
+  ["answer","trace","experiments","sources","skill"].forEach(t=>{
+    $("tab-"+t).style.display = t===name ? "" : "none";
+  });
+}
+function renderTrace(trace){
+  const box = $("tab-trace");
+  $("traceCount").textContent = trace.length;
+  if(!trace.length){box.innerHTML = '<div class="empty">暂无工具调用记录</div>'; return;}
+  box.innerHTML = trace.map(r => {
+    const calls = (r.calls||[]).map(c => {
+      const ok = c.ok !== false;
+      const stageMap = {parse:"解析",validation:"参数校验",budget:"预算检查",handler:"函数执行",exception:"执行异常"};
+      return `<div class="call">
+        <div class="call-head">
+          <span class="call-name">${esc(c.name)}</span>
+          <span class="pill ${ok?"ok":"err"}">${ok?"成功":"失败"}</span>
+          <span class="pill stage">${esc(stageMap[c.stage]||"执行")}</span>
+          <span class="call-id">tool_call_id: ${esc(c.id)}</span>
+        </div>
+        <pre>${esc(JSON.stringify(c.args,null,2))}</pre>
+        <pre>${esc(JSON.stringify(c.result,null,2))}</pre>
+      </div>`;
+    }).join("");
+    return `<div class="round">
+      <div class="round-head"><b>第 ${r.round} 轮</b><span>工具请求 ${r.calls.length} 个</span></div>
+      ${calls}
+      ${r.answer ? '<div class="answer-round"><div class="markdown">'+md(r.answer)+'</div></div>' : ""}
+    </div>`;
+  }).join("");
+}
+function renderSources(sources){
+  const box = $("tab-sources");
+  $("sourceCount").textContent = sources.length;
+  if(!sources.length){
+    box.innerHTML = '<div class="empty">本次运行没有真实搜索来源链接。<br>未配置搜索服务密钥或使用本地演示模型时，不编造来源 URL。</div>';
+    return;
+  }
+  box.innerHTML = sources.map(s=>`<div class="source-item"><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title||s.url)}</a><p>${esc(s.url)}</p></div>`).join("");
+}
+function renderPlan(plan){
+  CURRENT_PLAN_VERSION = plan.version;
+  $("planVersion").textContent = plan.version;
+  $("planText").value = plan.text || "";
+}
+function setRun(runId, payload){
+  CURRENT_RUN = runId;
+  $("stStatus").textContent = payload.demo ? "演示运行完成" : "运行完成";
+  $("stRounds").textContent = payload.counts.model_calls + " 轮";
+  $("stTools").textContent = payload.counts.tools + " 次";
+  $("stBudget").textContent = LIMITS.max_tool_calls + " 次工具 / " + LIMITS.max_model_calls + " 轮模型";
+  $("stRun").textContent = payload.run_dir;
+  $("answerEmpty").style.display = "none";
+  $("answerBody").style.display = "";
+  $("answerBody").innerHTML = md(payload.answer);
+  LAST_TRACE = payload.trace || [];
+  LAST_SOURCES = payload.sources || [];
+  renderTrace(LAST_TRACE);
+  renderSources(LAST_SOURCES);
+  renderPlan(payload.plan);
+}
+async function loadRun(runId){
+  try{
+    const [answer, trace, plan] = await Promise.all([
+      fetch(`/api/runs/${encodeURIComponent(runId)}/answer.md`).then(r=>r.text()),
+      fetch(`/api/runs/${encodeURIComponent(runId)}/trace.json`).then(r=>r.json()),
+      fetch(`/api/runs/${encodeURIComponent(runId)}/itinerary.md`).then(r=>r.text()).catch(()=>"")
+    ]);
+    setRun(runId, {
+      answer, trace: trace.trace || [], sources: trace.sources || [],
+      counts: trace.counts || {model_calls:0,tools:0}, run_dir: runId,
+      demo: (trace.meta||{}).model === "local-script",
+      plan: {text: plan, version: plan ? await calcVersion(plan) : "missing"}
+    });
+  }catch(e){ toast("加载历史运行失败："+e.message, true); }
+}
+async function calcVersion(text){
+  if(!text) return "missing";
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("").slice(0,16);
+}
+function caps(){
+  return {mcp:$("capMcp").checked, skill:$("capSkill").checked,
+          discovery:$("capDiscovery").checked, maps:$("capMaps").checked};
+}
+async function run(demo){
+  const btn = demo ? $("btnDemo") : $("btnRun");
+  btn.disabled = true; $("stStatus").textContent = "运行中…";
+  try{
+    const payload = {
+      task: $("taskInput").value.trim() || DEFAULT_TASK,
+      "A.md": $("docA").value, "B.md": $("docB").value,
+      caps: caps(), fault: $("fault").value, demo: demo
+    };
+    const data = await post("/api/run", payload);
+    RUNS = data.runs || RUNS; updateRunSelect();
+    setRun(data.run_dir, data);
+    switchTab("answer");
+    toast(demo ? "演示完成：已真实执行工具链并写入 itinerary.md" : "规划完成");
+  }catch(e){
+    $("stStatus").textContent = "未运行";
+    toast(e.message, true);
+  }finally{ btn.disabled = false; }
+}
+function updateRunSelect(){
+  const sel = $("runSelect"), current = sel.value;
+  sel.innerHTML = '<option value="">最新</option>' + RUNS.map(r=>`<option value="${esc(r)}">${esc(r)}</option>`).join("");
+  sel.value = current;
+}
+function renderToolCatalog(tools){
+  $("toolCatalog").innerHTML = tools.map(t=>`<div style="padding:5px 0;border-bottom:1px dashed var(--line)">
+    <code style="color:var(--accent);font-weight:600">${esc(t.name)}</code>
+    <div style="font-size:12px;color:var(--muted)">${esc(t.summary)}</div>
+  </div>`).join("");
+}
+function renderExp21(e){
+  const c = e.conclusion;
+  $("exp21").innerHTML = `<div class="step-list">${e.steps.map(s=>`<div class="step">
+    <div class="step-title"><span class="step-no">${s.step}</span>${esc(s.title)}
+      <span class="pill ${s.result.ok?"ok":"err"}">${esc(s.result.error||"ok")}</span>
+      <span class="pill stage">${esc(s.stage)}</span></div>
+    <div style="font-size:12px;color:var(--muted)">文件版本：${esc(s.file_version)}</div>
+    <pre>${esc(JSON.stringify(s.result,null,2))}</pre>
+  </div>`).join("")}</div>
+  <div class="conclusion">校验结论：Schema 拒绝=${c.schema_rejected} · 路径拒绝=${c.path_rejected} ·
+    版本冲突拒绝=${c.version_conflict_rejected} · 拒绝时无写入=${c.no_write_on_reject} ·
+    保留用户新增要求=${c.user_requirement_kept} · 最终版本=${esc(c.final_version)}</div>`;
+}
+function renderExp22(e){
+  $("exp22").innerHTML = `<table class="matrix"><tr><th>故障场景</th><th>实际状态</th><th>恢复策略</th><th>结果</th></tr>
+    ${e.matrix.map(m=>`<tr><td>${esc(m.scenario)}</td><td><b>${esc(m.actual_state_after_first)}</b></td>
+      <td>${esc(m.strategy)}</td><td>${esc(m.outcome)}</td></tr>`).join("")}</table>
+    <div class="conclusion">幂等键 <code>${esc(e.idempotency.key)}</code> 重试：
+      ${e.idempotency.retry_same_key.ok ? "返回首次保存结果，未重复写入" : "未命中幂等记录"}；
+      改用不同参数时返回 <code>${esc(e.idempotency.retry_different_args.error)}</code>。
+      ${esc(e.idempotency.note)}</div>`;
+}
+function renderExp25(e){
+  const d = e.discovery;
+  $("exp25").innerHTML = `<table class="matrix"><tr><th>方式</th><th>初始定义数</th><th>最终可见数</th><th>说明</th></tr>
+    <tr><td>全量提供</td><td>${e.full.count}</td><td>${e.full.count}</td><td>${esc(e.full.names.join(", "))}</td></tr>
+    <tr><td>按需发现</td><td>${d.initial_count}</td><td>${d.after_count}</td><td>先取目录，再加载 ${esc(d.loaded.loaded.join(", "))}；额外发现调用 ${d.extra_calls} 次</td></tr></table>
+    <div class="conclusion">初始定义缩短=${e.conclusion.initial_definitions_reduced} ·
+      所需工具找齐=${e.conclusion.required_tools_found} ·
+      未加载工具调用被拒绝=${e.conclusion.unloaded_rejected}（${esc(d.unloaded_rejected.detail||"")}）</div>`;
+}
+async function runExperiment(kind){
+  const btn = document.querySelector(`[data-exp="${kind}"]`);
+  btn.disabled = true; btn.textContent = "运行中…";
+  try{
+    const data = await post("/api/experiment", {kind});
+    const e = data.experiment;
+    if(kind==="2-1") renderExp21(e);
+    else if(kind==="2-2") renderExp22(e);
+    else renderExp25(e);
+    toast("实验 " + kind + " 已完成");
+  }catch(err){ toast("实验失败："+err.message, true); }
+  finally{ btn.disabled = false; btn.textContent = "运行实验"; }
+}
+async function init(){
+  try{
+    const [s, sk] = await Promise.all([api("/api/status"), api("/api/skill")]);
+    DEFAULT_TASK = s.default_task;
+    $("taskInput").placeholder = DEFAULT_TASK;
+    $("docA").value = s.documents["A.md"] || "";
+    $("docB").value = s.documents["B.md"] || "";
+    RUNS = s.runs || [];
+    if(s.limits) LIMITS = s.limits;
+    updateRunSelect();
+    renderToolCatalog(s.tools || []);
+    renderPlan(s.plan);
+    $("tab-skill").innerHTML = '<div class="markdown">' + md(sk.content) + "</div>";
+    if(s.config.ready){
+      $("configBadge").textContent = "真实模型已配置 · " + s.config.present.filter(k=>k.startsWith("BOOK_")).length + "/3 项";
+    }else{
+      $("configBadge").textContent = "演示模式 · 未配置真实模型";
+    }
+    if(s.config.maps_ready) $("capMaps").checked = true;
+  }catch(e){ toast("初始化失败："+e.message, true); }
+}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+document.querySelectorAll("[data-exp]").forEach(b=>b.onclick=()=>runExperiment(b.dataset.exp));
+$("btnDemo").onclick = ()=>run(true);
+$("btnRun").onclick = ()=>run(false);
+$("btnResetTask").onclick = ()=>{ $("taskInput").value = ""; };
+$("btnSaveDocs").onclick = async()=>{
+  try{ await post("/api/docs", {"A.md":$("docA").value, "B.md":$("docB").value}); toast("资料已保存"); }
+  catch(e){ toast(e.message, true); }
+};
+$("btnSavePlan").onclick = async()=>{
+  try{
+    const d = await post("/api/plan", {run:CURRENT_RUN, text:$("planText").value});
+    renderPlan(d.plan); toast("已保存：" + d.message);
+  }catch(e){ toast(e.message, true); }
+};
+$("btnExternalEdit").onclick = async()=>{
+  try{
+    const text = ($("planText").value || "# 已确认行程\n") + "\n- 外部新增要求：第二天 16:30 前到龙翔桥取行李\n";
+    const d = await post("/api/plan", {run:CURRENT_RUN, text});
+    renderPlan(d.plan); toast("已模拟外部修改，新版本 " + d.plan.version);
+  }catch(e){ toast(e.message, true); }
+};
+$("btnReloadPlan").onclick = async()=>{
+  try{
+    const d = await api("/api/plan" + (CURRENT_RUN ? "?run="+encodeURIComponent(CURRENT_RUN) : ""));
+    renderPlan(d.plan); toast("已重新读取行程版本 " + d.plan.version);
+  }catch(e){ toast(e.message, true); }
+};
+$("runSelect").onchange = e=>{ if(e.target.value) loadRun(e.target.value); };
+init();
+</script>
+</body>
+</html>
