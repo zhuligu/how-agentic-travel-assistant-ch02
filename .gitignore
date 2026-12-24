@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+runs/*
+!runs/.gitkeep
+test_report.html
+*.log
